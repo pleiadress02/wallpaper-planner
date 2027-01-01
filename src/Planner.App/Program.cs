@@ -65,11 +65,12 @@ internal static class Program
 
     private static void StopOthers()
     {
-        foreach (var process in Process.GetProcessesByName("WallpaperPlanner"))
+        // 다시 내려받으면 "WallpaperPlanner (1)"처럼 이름이 바뀐다.
+        foreach (var process in Process.GetProcesses())
         {
             using (process)
             {
-                if (process.Id == Environment.ProcessId) continue;
+                if (process.Id == Environment.ProcessId || !process.ProcessName.StartsWith("WallpaperPlanner")) continue;
                 process.Kill();
                 process.WaitForExit(5000);
             }
