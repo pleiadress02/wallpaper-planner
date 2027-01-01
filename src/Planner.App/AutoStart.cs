@@ -15,7 +15,7 @@ internal static class AutoStart
             using var key = Registry.CurrentUser.CreateSubKey(Key);
             // 압축 파일 안에서 바로 실행하면 곧 지워질 임시 폴더라서 등록하지 않는다.
             var temporary = Environment.ProcessPath!.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase);
-            if (enabled && !temporary) key.SetValue(Name, $"\"{Environment.ProcessPath}\"");
+            if (enabled && !temporary) key.SetValue(Name, $"\"{Environment.ProcessPath}\" {Program.AutoStartArgument}");
             else if (!enabled) key.DeleteValue(Name, false);
             Log.Write($"시작 시 실행={enabled} 임시 폴더={temporary}");
         }

@@ -1,22 +1,43 @@
+using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 
 namespace Planner.App;
 
 internal static class Program
 {
+    public const string AutoStartArgument = "--autostart";
+
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
-        using var single = new Mutex(true, "WallpaperPlanner.SingleInstance", out var first);
         ApplicationConfiguration.Initialize();
-        if (!first)
+        var manual = !args.Contains(AutoStartArgument);
+        try { Run(manual); }
+        catch (Exception e)
         {
-            MessageBox.Show("이미 실행 중이에요. 작업 표시줄 오른쪽 아이콘에서 종료한 뒤 다시 실행해 주세요.", "배경화면 플래너");
-            return;
+            // 조용히 꺼지면 왜 안 켜지는지 알 길이 없다.
+            Log.Write(e.ToString());
+            MessageBox.Show($"켜는 중에 문제가 생겼어요.\n\n{e.Message}\n\n기록 파일: {Log.FilePath}", "배경화면 플래너");
+        }
+    }
+
+    private static void Run(bool manual)
+    {
+        using var single = new Mutex(false, "WallpaperPlanner.SingleInstance");
+        if (!Acquire(single, TimeSpan.Zero))
+        {
+            if (!manual) return;
+            var answer = MessageBox.Show(
+                "플래너나 지난번 시험판이 이미 켜져 있어요.\n끄고 이 파일로 새로 켤까요?",
+                "배경화면 플래너", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+            StopOthers();
+            if (!Acquire(single, TimeSpan.FromSeconds(5)))
+                throw new InvalidOperationException("먼저 켜진 플래너를 끄지 못했어요. PC를 다시 시작한 뒤 켜 주세요.");
         }
 
         Log.Start();
-        Log.Write($"시작, 윈도우 {Environment.OSVersion.Version}");
+        Log.Write($"시작, 윈도우 {Environment.OSVersion.Version}, 직접 실행={manual}");
         Application.ThreadException += (_, e) => Log.Write(e.Exception.ToString());
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write($"{e.ExceptionObject}");
 
@@ -33,6 +54,25 @@ internal static class Program
 
         // AppController가 첫 창을 만들기 전에 UI 스레드의 컨텍스트가 필요하다.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        Application.Run(new AppController());
+        Application.Run(new AppController(manual));
+    }
+
+    private static bool Acquire(Mutex mutex, TimeSpan wait)
+    {
+        try { return mutex.WaitOne(wait); }
+        catch (AbandonedMutexException) { return true; }
+    }
+
+    private static void StopOthers()
+    {
+        foreach (var process in Process.GetProcessesByName("WallpaperPlanner"))
+        {
+            using (process)
+            {
+                if (process.Id == Environment.ProcessId) continue;
+                process.Kill();
+                process.WaitForExit(5000);
+            }
+        }
     }
 }

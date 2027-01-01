@@ -23,9 +23,16 @@ internal sealed class AppController : ApplicationContext
     private int _failedAttaches;
     private bool _everAttached;
     private bool _warnedSave;
+    private readonly WelcomeForm? _welcome;
+    private readonly TaskCompletionSource _wallpaperReady = new();
 
-    public AppController()
+    public AppController(bool manual)
     {
+        if (manual)
+        {
+            _welcome = new WelcomeForm();
+            _welcome.Show();
+        }
         _ui = SynchronizationContext.Current!;
         _layout = Measure();
         _tray = CreateTray();
@@ -56,8 +63,10 @@ internal sealed class AppController : ApplicationContext
             _clicks.EmptyDesktopDoubleClicked += p => { if (_layout.Panel.Contains(p)) BeginEdit(p); };
             _hotKey = new HotKeyWindow(() => BeginEdit(null));
             _reconcile.Start();
+            if (await Task.WhenAny(_wallpaperReady.Task, Task.Delay(20_000)) != _wallpaperReady.Task)
+                throw new TimeoutException("달력 화면이 20초 안에 뜨지 않았다");
+            _welcome?.Ready();
             if (!_hotKey.Registered) Notify("Ctrl+Alt+P를 다른 프로그램이 쓰고 있어요. 빈 곳 더블클릭으로 편집해 주세요.");
-            else if (_hub.Current is null) Notify("날짜 칸을 더블클릭하면 할 일을 적을 수 있어요.");
         }
         catch (Exception e)
         {
@@ -118,7 +127,12 @@ internal sealed class AppController : ApplicationContext
         }
         _everAttached = true;
         _wallpaper = wallpaper;
-        wallpaper.Web.MessageReceived += m => { if (TypeOf(m) == "ready") SendInit(wallpaper.Web, "wallpaper"); };
+        wallpaper.Web.MessageReceived += m =>
+        {
+            if (TypeOf(m) != "ready") return;
+            SendInit(wallpaper.Web, "wallpaper");
+            _wallpaperReady.TrySetResult();
+        };
         _ = LoadWallpaperAsync(wallpaper);
     }
 
@@ -254,6 +268,7 @@ internal sealed class AppController : ApplicationContext
         _icons.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
+        _welcome?.Close();
         _edit.Close();
         _wallpaper?.Close();
         Log.Write("종료");
