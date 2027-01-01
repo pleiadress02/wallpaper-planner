@@ -9,10 +9,10 @@ internal static unsafe class NativeMethods
     public const long WS_EX_LAYERED = 0x00080000, WS_EX_NOREDIRECTIONBITMAP = 0x00200000;
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const uint LWA_ALPHA = 0x2;
-    public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
+    public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
     public const uint RDW_INVALIDATE = 0x1, RDW_ERASE = 0x4, RDW_ALLCHILDREN = 0x80;
     public static readonly IntPtr HWND_BOTTOM = 1;
-    public const uint GA_ROOT = 2;
+    public const uint GA_ROOT = 2, GW_HWNDPREV = 3;
     public const int LVM_GETSELECTEDCOUNT = 0x1032;
     public const int WH_MOUSE_LL = 14;
     public const int WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_HOTKEY = 0x312;
@@ -63,6 +63,10 @@ internal static unsafe class NativeMethods
     public static extern IntPtr WindowFromPoint(POINT point);
     [DllImport("user32.dll")]
     public static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+    [DllImport("user32.dll")]
+    public static extern bool IsWindow(IntPtr hwnd);
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr hwnd);
 

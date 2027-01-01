@@ -2,6 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **2027-01-02 변경:** 시험판 확인 뒤 화면이 월간 달력으로 바뀌었다. Task 1은 끝났고 Task 2~6은 아래로 대신한다. 동작은 설계 문서가 기준이다.
+>
+> - **A 달력 규칙** `src/ui/model.js`: `MAX_TODOS=5`, `dateKey(date)`, `monthGrid(year, month)`, `todos(doc,key)`, `insertTodo`, `setText`, `toggle`, `removeTodo`, `clean(doc)`. 문서는 `{version:1, days:{"2027-01-02":[{id,text,done}]}}`.
+> - **B 달력 화면** `src/ui/{index.html,style.css,view.js}`. 메시지: 화면→호스트 `ready`, `save{doc}`, `endEdit`. 호스트→화면 `init{mode,doc,theme,panel}`, `state{doc}`, `layout{panel}`, `theme{theme}`, `beginEdit{x,y}`, `ended`. 좌표는 실제 픽셀이고 화면이 `devicePixelRatio`로 나눈다.
+> - **C 저장** `PlannerStore`, `PlannerSettings`, `DocumentHub`. 테스트는 아래 Task 4, 5의 값 그대로.
+> - **D 아이콘 자리** `PanelLayout.ReservedWidth(icons, spacingX, workArea)`, `IconWatcher`.
+> - **E 연결** `AppController`, 트레이, 복구. 시험판 파일은 지운다.
+
 **Goal:** 바탕화면 아이콘 뒤에 깔리고 그 자리에서 수정되는 윈도우 플래너를 exe 하나로 만든다.
 
 **Architecture:** 배경 창은 아이콘 뒤에 계속 붙어 있고, 편집 창은 플래너 영역에만 겹쳐 뜬다. 두 창이 같은 HTML 화면을 쓰고, C# 쪽이 문서 원본을 들고 저장과 동기화를 맡는다. 플래너 규칙은 화면과 분리된 순수 함수로 둔다.

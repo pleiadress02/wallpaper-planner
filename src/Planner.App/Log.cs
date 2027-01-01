@@ -5,7 +5,7 @@ internal static class Log
 {
     public static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WallpaperPlanner");
-    public static readonly string FilePath = Path.Combine(Folder, "trial.log");
+    public static readonly string FilePath = Path.Combine(Folder, "planner.log");
 
     public static void Start()
     {

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>배경화면 플래너</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="view.js"></script>
+</head>
+<body data-theme="dark">
+  <main id="panel">
+    <header>
+      <h1></h1>
+      <nav>
+        <span>Esc로 마치기</span>
+        <button id="prev" aria-label="이전 달">
+          <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>
+        </button>
+        <button id="today">오늘</button>
+        <button id="next" aria-label="다음 달">
+          <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="weekdays" aria-hidden="true">
+      <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+    </div>
+    <div id="grid"></div>
+  </main>
+</body>
+</html>

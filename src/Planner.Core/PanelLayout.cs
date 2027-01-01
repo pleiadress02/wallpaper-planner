@@ -4,15 +4,17 @@ namespace Planner.Core;
 
 public static class PanelLayout
 {
-    private const int IconColumnWidth = 100;
-    private const int IconMargin = 10;
-
-    /// <summary>작업 영역에서 왼쪽 아이콘 자리를 뺀 플래너 영역.</summary>
-    public static Rectangle PanelBounds(Rectangle workArea, int iconColumns, double scale)
+    /// <summary>작업 영역 왼쪽 끝부터 이어진 아이콘 줄이 차지하는 폭. 달력 몫으로 절반은 남긴다.</summary>
+    public static int ReservedWidth(IReadOnlyCollection<Point> icons, int spacingX, Rectangle workArea)
     {
-        var reserved = iconColumns == 0
-            ? 0
-            : (int)Math.Round((iconColumns * IconColumnWidth + IconMargin) * scale);
-        return new Rectangle(workArea.X + reserved, workArea.Y, workArea.Width - reserved, workArea.Height);
+        var columns = icons.Where(workArea.Contains)
+            .Select(p => (p.X - workArea.X) / spacingX)
+            .ToHashSet();
+        var count = 0;
+        while (columns.Contains(count)) count++;
+        return Math.Min(count * spacingX, workArea.Width / 2);
     }
+
+    public static Rectangle PanelBounds(Rectangle workArea, int reserved) =>
+        new(workArea.X + reserved, workArea.Y, workArea.Width - reserved, workArea.Height);
 }

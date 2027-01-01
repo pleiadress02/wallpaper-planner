@@ -34,11 +34,11 @@ internal sealed class EditForm : Form
     }
 
     /// <summary>숨은 상태로 창과 화면을 미리 준비해 첫 편집이 바로 뜨게 한다.</summary>
-    public Task PrepareAsync(Rectangle monitor, Rectangle panel, string html)
+    public Task PrepareAsync(Rectangle monitor, Rectangle panel)
     {
         Place(monitor, panel);
         _ = Handle;
-        return Web.LoadAsync(html);
+        return Web.LoadAsync();
     }
 
     public void BeginEdit(Rectangle monitor, Rectangle panel, Point? at)
@@ -50,17 +50,15 @@ internal sealed class EditForm : Form
         TakeForeground();
         Web.Focus();
 
-        var scale = DeviceDpi / 96.0;
-        Web.Post(at is { } p
-            ? new { type = "beginEdit", x = (double?)((p.X - monitor.X) / scale), y = (double?)((p.Y - monitor.Y) / scale) }
-            : new { type = "beginEdit", x = (double?)null, y = (double?)null });
-        Log.Write($"편집 시작: 앞에 옴={GetForegroundWindow() == Handle} 창={Bounds} 배율={scale}");
+        Web.Post(new { type = "beginEdit", x = at?.X - monitor.X, y = at?.Y - monitor.Y });
+        Log.Write($"편집 시작: 앞에 옴={GetForegroundWindow() == Handle} 창={Bounds}");
     }
 
     public void EndEdit()
     {
         if (!Visible) return;
         Hide();
+        Web.Post(new { type = "ended" });
         Log.Write("편집 끝");
         EditEnded?.Invoke();
     }
@@ -71,7 +69,7 @@ internal sealed class EditForm : Form
         EndEdit();
     }
 
-    private void Place(Rectangle monitor, Rectangle panel)
+    public void Place(Rectangle monitor, Rectangle panel)
     {
         Bounds = panel;
         // 안쪽 화면은 모니터 전체 크기라서 창이 잘라 보여 주는 부분이 배경과 그대로 겹친다.

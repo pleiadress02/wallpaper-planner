@@ -1,0 +1,99 @@
+@font-face {
+  font-family: "Pretendard";
+  src: url("fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 45 920;
+}
+
+[data-theme="dark"] {
+  --bg: #191919; --weekend: #202020; --line: #ffffff18; --card: #252525; --card-line: #ffffff14;
+  --text: #ffffffcf; --dim: #ffffff78; --faint: #ffffff42; --hover: #ffffff0e; --box: #ffffff70;
+}
+[data-theme="light"] {
+  --bg: #ffffff; --weekend: #fbfbfa; --line: #37352f17; --card: #ffffff; --card-line: #37352f1f;
+  --text: #37352f; --dim: #37352fa6; --faint: #37352f59; --hover: #37352f0f; --box: #37352f8c;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  height: 100vh; overflow: hidden;
+  font: 14px/1.4 "Pretendard", "Malgun Gothic", sans-serif;
+  background: var(--bg); color: var(--text);
+  user-select: none; cursor: default;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+
+#panel { position: absolute; display: flex; flex-direction: column; padding: 14px 20px 12px 16px; }
+
+header { display: flex; align-items: center; justify-content: space-between; height: 34px; padding-left: 8px; }
+h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* 편집할 때만 보인다. 자리는 늘 차지해서 달력이 움직이지 않는다. */
+nav { display: flex; align-items: center; gap: 2px; visibility: hidden; }
+.editing nav { visibility: visible; }
+nav span { margin-right: 12px; font-size: 12px; color: var(--dim); }
+nav button { height: 26px; padding: 0 8px; border-radius: 6px; }
+nav button:hover { background: var(--hover); }
+nav svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.6; }
+
+#weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 26px; align-items: center; }
+#weekdays span { text-align: center; font-size: 12px; color: var(--dim); }
+
+#grid {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+  border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+}
+
+.cell {
+  container-type: size; position: relative; overflow: hidden;
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.cell.weekend { background: var(--weekend); }
+
+.num {
+  position: absolute; top: 3px; right: 5px; min-width: 22px; height: 22px; padding: 0 5px;
+  line-height: 22px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.out .num, .out .text { color: var(--faint); }
+.today .num { border-radius: 11px; background: #eb5757; color: #fff; font-weight: 500; }
+
+/* 다섯 개가 늘 들어가도록 한 줄 높이를 칸 높이에서 나눈다. */
+.todos {
+  --row: min(23px, (100cqh - 30px) / 5);
+  position: absolute; top: 27px; left: 4px; right: 4px;
+}
+.todo { position: relative; display: flex; align-items: center; height: var(--row); padding-bottom: 2px; }
+.todo::before {
+  content: ""; position: absolute; inset: 0 0 2px; border-radius: 4px;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line);
+}
+.todo > * { position: relative; }
+
+.check { flex: none; display: grid; place-items: center; width: 22px; height: 100%; }
+.check::before {
+  content: ""; width: min(12px, var(--row) - 6px); aspect-ratio: 1;
+  border: 1.2px solid var(--box); border-radius: 2.5px;
+}
+.done .check::before {
+  border-color: #2383e2;
+  background: #2383e2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='1.7'/%3E%3C/svg%3E") center / cover;
+}
+
+.text {
+  flex: 1; min-width: 0; height: 100%; padding: 0 6px 0 0; border: 0; outline: 0; background: none;
+  font: 500 min(12.5px, var(--row) * 0.66) "Pretendard", "Malgun Gothic", sans-serif;
+  color: var(--text); text-overflow: ellipsis;
+}
+.done .text { color: var(--dim); text-decoration: line-through; font-weight: 400; }
+
+.del { display: none; position: absolute; right: 3px; width: 16px; height: 16px; border-radius: 3px; background: var(--card); }
+.del svg { display: block; width: 100%; fill: none; stroke: var(--dim); stroke-width: 1.4; }
+
+body:not(.editing) * { pointer-events: none; }
+.editing .cell { cursor: pointer; }
+.editing .cell:hover { background: linear-gradient(var(--hover), var(--hover)) var(--bg); }
+.editing .text { cursor: text; user-select: text; }
+.editing .todo:hover .del { display: block; }
+.editing .todo:focus-within::before { box-shadow: inset 0 0 0 1px #2383e2; }
