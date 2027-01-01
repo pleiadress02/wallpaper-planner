@@ -23,10 +23,22 @@ internal sealed class AppController : ApplicationContext
     private int _failedAttaches;
     private bool _everAttached;
     private bool _warnedSave;
+    private bool _checkingUpdate;
+    private readonly Updater _updater = new(
+        new HttpClient
+        {
+            // 환경 변수는 배포 전 시험에서 업데이트 과정을 끝까지 돌려 볼 때 쓴다.
+            BaseAddress = new Uri(Environment.GetEnvironmentVariable("WALLPAPER_PLANNER_UPDATE_URL")
+                ?? "https://github.com/pleiadress02/wallpaper-planner/releases/latest/download/"),
+            Timeout = TimeSpan.FromMinutes(10),
+        },
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WallpaperPlanner", "update"));
     private readonly WelcomeForm? _welcome;
     private readonly TaskCompletionSource _wallpaperReady = new();
 
-    public AppController(bool manual)
+    public static Version CurrentVersion => typeof(AppController).Assembly.GetName().Version!;
+
+    public AppController(bool manual, bool updated)
     {
         if (manual)
         {
@@ -39,10 +51,10 @@ internal sealed class AppController : ApplicationContext
         _hub.SaveFailed += e => _ui.Post(_ => WarnSave(e), null);
         SystemEvents.SessionEnding += OnSessionEnding;
         _reconcile.Tick += (_, _) => Reconcile();
-        _ = StartAsync();
+        _ = StartAsync(updated);
     }
 
-    private async Task StartAsync()
+    private async Task StartAsync(bool updated)
     {
         // 실패했을 때 ExitThread가 먹히려면 메시지 루프가 먼저 돌고 있어야 한다.
         await Task.Yield();
@@ -55,7 +67,7 @@ internal sealed class AppController : ApplicationContext
             _layout = Measure();
 
             _edit.Web.MessageReceived += OnEditMessage;
-            _edit.EditEnded += _hub.Flush;
+            _edit.EditEnded += () => _hub.Flush();
             Reconcile();
             await _edit.PrepareAsync(_layout.Monitor, _layout.Panel);
 
@@ -67,6 +79,9 @@ internal sealed class AppController : ApplicationContext
                 throw new TimeoutException("달력 화면이 20초 안에 뜨지 않았다");
             _welcome?.Ready();
             if (!_hotKey.Registered) Notify("Ctrl+Alt+P를 다른 프로그램이 쓰고 있어요. 빈 곳 더블클릭으로 편집해 주세요.");
+            else if (updated) Notify($"새 버전 {CurrentVersion.ToString(3)}로 바뀌었어요.");
+            Updater.CleanUp(Environment.ProcessPath!);
+            _ = UpdateLoopAsync();
         }
         catch (Exception e)
         {
@@ -185,6 +200,49 @@ internal sealed class AppController : ApplicationContext
 
     private void BeginEdit(Point? at) => _edit.BeginEdit(_layout.Monitor, _layout.Panel, at);
 
+    // ---------- 업데이트 ----------
+
+    private async Task UpdateLoopAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            await CheckUpdateAsync(manual: false);
+            await Task.Delay(TimeSpan.FromHours(3));
+        }
+    }
+
+    private async Task CheckUpdateAsync(bool manual)
+    {
+        if (_checkingUpdate) return;
+        _checkingUpdate = true;
+        try
+        {
+            if (manual) Notify("새 버전을 확인하고 있어요.");
+            var fresh = await _updater.DownloadNewerAsync(CurrentVersion, CancellationToken.None);
+            if (fresh is null)
+            {
+                if (manual) Notify("이미 최신 버전이에요.");
+                return;
+            }
+            Log.Write($"새 버전 받음: {Path.GetFileName(fresh)}");
+            // 적는 도중에 화면이 바뀌지 않게 편집이 끝나고, 저장까지 된 뒤에 바꾼다.
+            while (_edit.Visible || _welcome is { Visible: true } || !_hub.Flush()) await Task.Delay(3000);
+
+            var exe = Environment.ProcessPath!;
+            Updater.Swap(exe, fresh);
+            System.Diagnostics.Process.Start(exe, Program.UpdatedArgument);
+            ExitThread();
+        }
+        catch (Exception e)
+        {
+            // 인터넷이 끊겼거나 폴더에 쓸 수 없어도 플래너는 계속 쓸 수 있어야 한다.
+            Log.Write($"업데이트 실패: {e.GetType().Name} {e.Message}");
+            if (manual) Notify("업데이트하지 못했어요. 인터넷 연결을 확인해 주세요.");
+        }
+        finally { _checkingUpdate = false; }
+    }
+
     // ---------- 트레이와 설정 ----------
 
     private NotifyIcon CreateTray()
@@ -202,6 +260,7 @@ internal sealed class AppController : ApplicationContext
             _settings.AutoStart = on;
             AutoStart.Apply(on);
         }));
+        menu.Items.Add($"업데이트 확인 (지금 {CurrentVersion.ToString(3)})", null, (_, _) => _ = CheckUpdateAsync(manual: true));
         menu.Items.Add("기록 파일 위치 열기", null, (_, _) =>
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{Log.FilePath}\""));
         menu.Items.Add(new ToolStripSeparator());

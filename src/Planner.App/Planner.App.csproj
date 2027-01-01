@@ -2,6 +2,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- 이 값을 올려서 main에 올리면 새 버전이 배포되고 켜져 있는 플래너가 스스로 바뀐다. -->
+    <Version>0.2.0</Version>
     <AssemblyName>WallpaperPlanner</AssemblyName>
     <RootNamespace>Planner.App</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>

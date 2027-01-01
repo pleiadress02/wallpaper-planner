@@ -13,9 +13,15 @@
 
 ## 저장 위치
 
-`%APPDATA%\WallpaperPlanner\planner.json`. 직전 내용은 `planner.json.bak`에 있다. 인터넷으로 보내는 것은 없다.
+`%APPDATA%\WallpaperPlanner\planner.json`. 직전 내용은 `planner.json.bak`에 있다. 적은 내용은 인터넷으로 보내지 않는다. 인터넷은 새 버전을 확인하고 받을 때만 쓴다.
 
 지우려면 트레이 메뉴에서 "윈도우 시작할 때 실행"을 끄고 종료한 뒤 exe와 위 폴더, `%LOCALAPPDATA%\WallpaperPlanner`를 지운다.
+
+## 업데이트
+
+켜질 때와 3시간마다 이 저장소의 [최신 배포본](https://github.com/pleiadress02/wallpaper-planner/releases/latest)을 확인해서 스스로 바뀐다. 바로 바꾸려면 트레이 메뉴의 "업데이트 확인"을 누른다.
+
+배포하려면 `src/Planner.App/Planner.App.csproj`의 `<Version>`을 올려 main에 올린다. 나머지는 `.github/workflows/release.yml`이 한다.
 
 ## 개발
 

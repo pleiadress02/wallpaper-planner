@@ -36,7 +36,7 @@ public sealed class DocumentHubTests : IDisposable
     public void Flush는_바로_저장하고_다시_저장하지_않는다()
     {
         _hub.Update("""{"v":1}""");
-        _hub.Flush();
+        Assert.True(_hub.Flush());
         Assert.Equal("""{"v":1}""", _store.Load());
         _hub.Flush();
         _time.Advance(TimeSpan.FromSeconds(1));
@@ -51,7 +51,7 @@ public sealed class DocumentHubTests : IDisposable
         var blocker = Path.Combine(_folder, "planner.json.tmp");
         Directory.CreateDirectory(blocker);
         _hub.Update("""{"v":1}""");
-        _hub.Flush();
+        Assert.False(_hub.Flush());
         Assert.Equal(1, failures);
         Assert.Equal("""{"v":1}""", _hub.Current);
 

@@ -6,13 +6,15 @@ namespace Planner.App;
 internal static class Program
 {
     public const string AutoStartArgument = "--autostart";
+    public const string UpdatedArgument = "--updated";
 
     [STAThread]
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        var manual = !args.Contains(AutoStartArgument);
-        try { Run(manual); }
+        var updated = args.Contains(UpdatedArgument);
+        var manual = !updated && !args.Contains(AutoStartArgument);
+        try { Run(manual, updated); }
         catch (Exception e)
         {
             // 조용히 꺼지면 왜 안 켜지는지 알 길이 없다.
@@ -21,10 +23,11 @@ internal static class Program
         }
     }
 
-    private static void Run(bool manual)
+    private static void Run(bool manual, bool updated)
     {
         using var single = new Mutex(false, "WallpaperPlanner.SingleInstance");
-        if (!Acquire(single, TimeSpan.Zero))
+        // 업데이트로 켜졌을 때는 옛 버전이 마저 꺼지기를 기다린다.
+        if (!Acquire(single, updated ? TimeSpan.FromSeconds(30) : TimeSpan.Zero))
         {
             if (!manual) return;
             var answer = MessageBox.Show(
@@ -37,7 +40,7 @@ internal static class Program
         }
 
         Log.Start();
-        Log.Write($"시작, 윈도우 {Environment.OSVersion.Version}, 직접 실행={manual}");
+        Log.Write($"버전 {AppController.CurrentVersion.ToString(3)} 시작, 윈도우 {Environment.OSVersion.Version}, 직접 실행={manual}");
         Application.ThreadException += (_, e) => Log.Write(e.Exception.ToString());
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write($"{e.ExceptionObject}");
 
@@ -54,7 +57,7 @@ internal static class Program
 
         // AppController가 첫 창을 만들기 전에 UI 스레드의 컨텍스트가 필요하다.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        Application.Run(new AppController(manual));
+        Application.Run(new AppController(manual, updated));
     }
 
     private static bool Acquire(Mutex mutex, TimeSpan wait)

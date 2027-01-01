@@ -33,12 +33,13 @@ public sealed class DocumentHub
         }
     }
 
-    public void Flush()
+    /// <summary>저장할 것이 남아 있지 않으면 true.</summary>
+    public bool Flush()
     {
         Exception? failure = null;
         lock (_lock)
         {
-            if (!_dirty) return;
+            if (!_dirty) return true;
             try
             {
                 _store.Save(Current!);
@@ -50,6 +51,8 @@ public sealed class DocumentHub
                 _timer.Change(Retry, Timeout.InfiniteTimeSpan);
             }
         }
-        if (failure is not null) SaveFailed?.Invoke(failure);
+        if (failure is null) return true;
+        SaveFailed?.Invoke(failure);
+        return false;
     }
 }
